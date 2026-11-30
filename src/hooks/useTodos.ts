@@ -1,64 +1,133 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 import type { Todo } from "../types";
 
-// localStorage に保存するときの名前（キー）
-// 旧バージョン（素のJavaScript版）と同じキーなので、保存済みのタスクはそのまま引き継がれます
-const STORAGE_KEY = "todos";
+// 旧バージョン（localStorage 保存）で使っていたキー
+const LEGACY_STORAGE_KEY = "todos";
 
-// 読み込んだデータが Todo の形になっているかチェックする
-function isTodo(value: unknown): value is Todo {
-  if (typeof value !== "object" || value === null) return false;
-  const v = value as Record<string, unknown>;
-  return (
-    typeof v.id === "number" &&
-    typeof v.text === "string" &&
-    typeof v.completed === "boolean"
-  );
-}
+// データベースから取り出す列
+const COLUMNS = "id, text, completed";
 
-// localStorage からタスクを読み込む
-function loadTodos(): Todo[] {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === null) return [];
+// localStorage に残っている旧データを読み込む
+function loadLegacyTodos(): Pick<Todo, "text" | "completed">[] {
   try {
-    const parsed: unknown = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed.filter(isTodo) : [];
+    const parsed: unknown = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (v): v is Todo =>
+          typeof v === "object" && v !== null &&
+          typeof v.text === "string" && typeof v.completed === "boolean",
+      )
+      .map(({ text, completed }) => ({ text, completed }));
   } catch {
-    return []; // データが壊れていた場合は空の配列
+    return [];
   }
 }
 
-// タスクの状態と操作をまとめたカスタムフック
+// タスクの状態と、データベースへの読み書きをまとめたカスタムフック
 export function useTodos() {
-  // 初回だけ localStorage から読み込む
-  const [todos, setTodos] = useState<Todo[]>(loadTodos);
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [legacyTodos, setLegacyTodos] = useState(loadLegacyTodos);
 
-  // todos が変わるたびに保存する
+  // エラーが起きたら画面に表示する
+  const handleError = (message: string, err: { message: string }) => {
+    setError(`${message}（${err.message}）`);
+  };
+
+  // データベースからタスク一覧を読み込む
+  const fetchTodos = useCallback(async () => {
+    if (!supabase) return;
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("todos")
+      .select(COLUMNS)
+      .order("created_at", { ascending: true });
+    if (error) {
+      handleError("タスクを読み込めませんでした", error);
+    } else {
+      setTodos(data as Todo[]);
+      setError(null);
+    }
+    setLoading(false);
+  }, []);
+
+  // 最初に1回だけ読み込む
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-  }, [todos]);
+    fetchTodos();
+  }, [fetchTodos]);
 
   // タスクを追加する
-  const addTodo = (text: string) => {
-    const newTodo: Todo = { id: Date.now(), text, completed: false };
-    setTodos((prev) => [...prev, newTodo]);
+  const addTodo = async (text: string) => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from("todos")
+      .insert({ text })
+      .select(COLUMNS)
+      .single();
+    if (error) return handleError("タスクを追加できませんでした", error);
+    setTodos((prev) => [...prev, data as Todo]);
+    setError(null);
   };
 
-  // 完了 / 未完了を切り替える
-  const toggleTodo = (id: number) => {
-    setTodos((prev) =>
-      prev.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo,
-      ),
-    );
+  // 完了 / 未完了を切り替える（先に画面を変えて、失敗したら元に戻す）
+  const toggleTodo = async (id: number) => {
+    if (!supabase) return;
+    const target = todos.find((todo) => todo.id === id);
+    if (!target) return;
+    const completed = !target.completed;
+    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, completed } : t)));
+
+    const { error } = await supabase.from("todos").update({ completed }).eq("id", id);
+    if (error) {
+      setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !completed } : t)));
+      handleError("タスクを更新できませんでした", error);
+    }
   };
 
-  // タスクを削除する
-  const deleteTodo = (id: number) => {
+  // タスクを削除する（先に画面から消して、失敗したら元に戻す）
+  const deleteTodo = async (id: number) => {
+    if (!supabase) return;
+    const before = todos;
     setTodos((prev) => prev.filter((todo) => todo.id !== id));
+
+    const { error } = await supabase.from("todos").delete().eq("id", id);
+    if (error) {
+      setTodos(before);
+      handleError("タスクを削除できませんでした", error);
+    }
+  };
+
+  // localStorage の旧データをデータベースへ移す
+  const importLegacyTodos = async () => {
+    if (!supabase || legacyTodos.length === 0) return;
+    const { error } = await supabase.from("todos").insert(legacyTodos);
+    if (error) return handleError("旧データを移せませんでした", error);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    setLegacyTodos([]);
+    await fetchTodos();
+  };
+
+  // 旧データを移さずに捨てる
+  const discardLegacyTodos = () => {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    setLegacyTodos([]);
   };
 
   const remaining = todos.filter((todo) => !todo.completed).length;
 
-  return { todos, remaining, addTodo, toggleTodo, deleteTodo };
+  return {
+    todos,
+    remaining,
+    loading,
+    error,
+    legacyCount: legacyTodos.length,
+    addTodo,
+    toggleTodo,
+    deleteTodo,
+    importLegacyTodos,
+    discardLegacyTodos,
+  };
 }

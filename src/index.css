@@ -136,6 +136,50 @@ body {
   padding: 24px 0;
 }
 
+/* ===== お知らせ・エラー表示 ===== */
+.notice {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  background-color: #eef3ff;
+  border: 1px solid #cddafe;
+  border-radius: 10px;
+}
+
+.notice-error {
+  color: #b42318;
+  background-color: #fdeceb;
+  border-color: #f2c4c1;
+}
+
+.notice code {
+  padding: 1px 4px;
+  background-color: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.notice-button {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  color: #fff;
+  background-color: #4a7dff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.notice-button.secondary {
+  color: #555;
+  background-color: #fff;
+  border: 1px solid #ddd;
+}
+
 /* ===== スマートフォン向け（画面幅480px以下） ===== */
 @media (max-width: 480px) {
   body {

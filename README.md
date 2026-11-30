@@ -1,6 +1,21 @@
 # ToDoリスト
 
 React + TypeScript + Vite で作ったシンプルなToDoアプリです。
+タスクは Supabase（クラウドのデータベース）に保存されます。
+
+## 最初の準備（Supabase）
+
+1. https://supabase.com でアカウントを作り、「New project」でプロジェクトを作成
+2. 左メニュー「SQL Editor」を開き、`supabase/schema.sql` の中身を貼り付けて「Run」
+3. 「Project Settings → API」で **Project URL** と **anon public** キーを確認
+4. `.env.example` をコピーして `.env.local` を作り、2つの値を書き換える
+
+```bash
+cp .env.example .env.local
+```
+
+> `.env.local` は Git に含まれません（`.gitignore` 済み）。
+> ログイン機能がないため、URL とキーを知っている人は誰でもタスクを読み書きできます。自分専用で使ってください。
 
 ## 使い方
 
@@ -17,10 +32,13 @@ src/
   main.tsx              エントリーポイント
   App.tsx               画面全体
   types.ts              Todo の型
-  hooks/useTodos.ts     タスクの状態管理と localStorage 保存
+  hooks/useTodos.ts     タスクの状態管理と Supabase への読み書き
+  lib/supabase.ts       Supabase への接続
   components/
     TodoForm.tsx        入力フォーム
     TodoList.tsx        一覧（0件のときはメッセージ表示）
     TodoItem.tsx        タスク1件分
   index.css             スタイル
+supabase/
+  schema.sql            テーブル作成用の SQL
 ```

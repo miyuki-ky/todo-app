@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 type Props = {
-  onAdd: (text: string) => void;
+  onAdd: (text: string) => void | Promise<void>;
 };
 
 // タスク入力フォーム（追加ボタン / Enterキー）
