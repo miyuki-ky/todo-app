@@ -7,7 +7,10 @@ React + TypeScript + Vite で作ったシンプルなToDoアプリです。
 
 1. https://supabase.com でアカウントを作り、「New project」でプロジェクトを作成
 2. 左メニュー「SQL Editor」を開き、`supabase/schema.sql` の中身を貼り付けて「Run」
-3. 「Project Settings → API」で **Project URL** と **anon public** キーを確認
+3. URL とキーを確認
+   - **URL**：`https://<Project ID>.supabase.co`（Project ID は「Project Settings → General」、または画面上部の「Connect」で確認）
+   - **キー**：左メニュー「Project Settings → API Keys」の **Publishable key**（`sb_publishable_...`）。旧形式の **anon public** キーでも可
+   - ⚠️ Secret key / service_role キーは管理者用なので絶対に使わないこと
 4. `.env.example` をコピーして `.env.local` を作り、2つの値を書き換える
 
 ```bash
