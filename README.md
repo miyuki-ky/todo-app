@@ -49,3 +49,7 @@ supabase/
   schema.sql            テーブル作成用の SQL（新しく作る場合）
   migrate_add_login.sql ログインなし版からの移行用 SQL
 ```
+
+## 設計ドキュメント
+
+要件定義書・基本設計書・詳細設計書・テーブル設計書・DB仕様書・テスト仕様書は [`docs/`](docs/README.md) にあります。
