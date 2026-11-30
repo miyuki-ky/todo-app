@@ -1,5 +1,8 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { AuthForm } from "./components/AuthForm";
 import { TodoForm } from "./components/TodoForm";
 import { TodoList } from "./components/TodoList";
+import { useAuth } from "./hooks/useAuth";
 import { useTodos } from "./hooks/useTodos";
 import { supabase } from "./lib/supabase";
 
@@ -18,7 +21,34 @@ export default function App() {
     );
   }
 
-  return <TodoApp />;
+  return <AuthGate supabase={supabase} />;
+}
+
+// ログインしていればToDo画面、していなければログイン画面を出す
+function AuthGate({ supabase }: { supabase: SupabaseClient }) {
+  const { session, checking } = useAuth(supabase);
+
+  return (
+    <main className="container">
+      <h1 className="title">ToDoリスト</h1>
+      {checking ? (
+        <p className="empty-message">読み込み中…</p>
+      ) : session ? (
+        <>
+          <div className="user-bar">
+            <span className="user-email">{session.user.email}</span>
+            <button className="link-button" onClick={() => supabase.auth.signOut()}>
+              ログアウト
+            </button>
+          </div>
+          {/* key にユーザーIDを渡し、ユーザーが変わったら中身を作り直す */}
+          <TodoApp key={session.user.id} />
+        </>
+      ) : (
+        <AuthForm supabase={supabase} />
+      )}
+    </main>
+  );
 }
 
 function TodoApp() {
@@ -28,9 +58,7 @@ function TodoApp() {
   } = useTodos();
 
   return (
-    <main className="container">
-      <h1 className="title">ToDoリスト</h1>
-
+    <>
       {/* 旧バージョンのデータが残っているときの案内 */}
       {legacyCount > 0 && (
         <div className="notice">
@@ -61,6 +89,6 @@ function TodoApp() {
           <TodoList todos={todos} onToggle={toggleTodo} onDelete={deleteTodo} />
         </>
       )}
-    </main>
+    </>
   );
 }
