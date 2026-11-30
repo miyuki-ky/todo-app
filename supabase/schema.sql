@@ -8,6 +8,11 @@ create table if not exists public.todos (
   created_at timestamptz not null default now()
 );
 
+-- 匿名ユーザー（anon）がこのテーブルを使えるように許可する
+-- （新しい Supabase プロジェクトでは自動で許可されないことがあるため、明示的に付与）
+grant select, insert, update, delete on table public.todos to anon;
+grant usage, select on sequence public.todos_id_seq to anon;
+
 -- 行レベルセキュリティ（RLS）を有効にする
 alter table public.todos enable row level security;
 
