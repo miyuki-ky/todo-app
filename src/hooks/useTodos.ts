@@ -84,6 +84,8 @@ export function useTodos() {
     if (error) {
       setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !completed } : t)));
       handleError("タスクを更新できませんでした", error);
+    } else {
+      setError(null); // 成功したら、前に出ていたエラー表示を消す
     }
   };
 
@@ -97,6 +99,8 @@ export function useTodos() {
     if (error) {
       setTodos(before);
       handleError("タスクを削除できませんでした", error);
+    } else {
+      setError(null); // 成功したら、前に出ていたエラー表示を消す
     }
   };
 
