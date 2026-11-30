@@ -1,0 +1,9 @@
+node_modules
+dist
+*.tsbuildinfo
+.DS_Store
+
+# 環境変数（Supabase のキーなど）
+.env
+.env.local
+.env.*.local
